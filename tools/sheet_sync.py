@@ -175,10 +175,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     try:
         sheet = open_sheet(args.sheet_id, args.service_account)
-        if not args.pull_only:
-            schedule = json.loads(Path(args.schedule).read_text(encoding="utf-8"))
-            pushed = push_mirror(args.sheet_id, args.service_account, schedule, sheet=sheet)
-            print(f"OK: mirror updated ({pushed} events)")
+        overrides = None
         if not args.mirror_only:
             overrides = pull_overrides(args.sheet_id, args.service_account, sheet=sheet)
             out = Path(args.overrides_out)
@@ -188,6 +185,15 @@ def main(argv: list[str] | None = None) -> int:
                 encoding="utf-8",
             )
             print(f"OK: pulled {len(overrides)} override(s) -> {args.overrides_out}")
+        if not args.pull_only:
+            # Mirror must reflect the post-override published schedule (CS-52),
+            # never the pre-override file.
+            from tools.apply_overrides import apply_overrides, load_overrides
+            schedule = json.loads(Path(args.schedule).read_text(encoding="utf-8"))
+            effective = overrides if overrides is not None else load_overrides(args.overrides_out)
+            schedule = apply_overrides(schedule, effective)
+            pushed = push_mirror(args.sheet_id, args.service_account, schedule, sheet=sheet)
+            print(f"OK: mirror updated ({pushed} events, post-overrides)")
     except Exception as exc:  # gspread APIError included; fail with a clean message
         if exc.__class__.__name__ not in {"SheetError", "FileNotFoundError", "JSONDecodeError", "OSError", "APIError", "SpreadsheetNotFound", "WorksheetNotFound"}:
             raise

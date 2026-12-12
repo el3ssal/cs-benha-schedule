@@ -72,10 +72,12 @@ jobs:
           if [ -n "$PREV_SHA" ]; then
             git show "$PREV_SHA:docs/data/schedule.json" > /tmp/prev_schedule.json 2>/dev/null || git show "$PREV_SHA:data/schedule.json" > /tmp/prev_schedule.json
           else
-            echo '{"events":[]}' > /tmp/prev_schedule.json
+            echo "ERROR: refusing to publish: no previous published schedule commit found for diff" >&2
+            exit 1
           fi
           python tools/diff_schedule.py /tmp/prev_schedule.json /tmp/schedule-validated.json --out diff-report.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: diff-report
           path: diff-report.md
+          retention-days: 30
