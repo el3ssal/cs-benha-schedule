@@ -1,9 +1,7 @@
-"""Golden + consistency tests for data/schedule.json (quality gate).
+"""Consistency tests for the published demo schedule (quality gate).
 
-test_matches_reference: schedule.json must be 100% identical (parsed) to the
-reference fixture it was imported from -- any difference is an import bug.
-test_schema_consistency: the same validator rules re-run on any future import.
-test_meta_consistency: data/meta.json exists and its counts match schedule.json.
+Counts are dynamic from meta.json so a legitimate data update does not need
+hand-edited constants. The reference fixture is no longer a golden gate.
 """
 
 import json
@@ -12,8 +10,8 @@ from pathlib import Path
 from tools.import_schedule import EXPECTED_DAYS, validate
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEDULE_PATH = ROOT / "data" / "schedule.json"
-META_PATH = ROOT / "data" / "meta.json"
+SCHEDULE_PATH = ROOT / "docs" / "data" / "schedule.json"
+META_PATH = ROOT / "docs" / "data" / "meta.json"
 REFERENCE_PATH = ROOT / "tests" / "fixtures" / "reference-data.json"
 
 
@@ -21,12 +19,14 @@ def load_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def test_matches_reference() -> None:
+def test_demo_data_is_labelled_and_nonempty() -> None:
     schedule = load_json(SCHEDULE_PATH)
-    reference = load_json(REFERENCE_PATH)
-    assert len(schedule["events"]) == 1561
-    assert len(schedule["students"]) == 137
-    assert schedule == reference
+    meta = load_json(META_PATH)
+    assert meta["source"] == "demo"
+    assert meta["status"] == "demo"
+    assert len(schedule["events"]) == meta["events_count"] > 0
+    assert len(schedule["students"]) == meta["students_count"] > 0
+    assert all("تجريبية" in event["text"] or "Demo" in event["text"] for event in schedule["events"])
 
 
 def test_schema_consistency() -> None:

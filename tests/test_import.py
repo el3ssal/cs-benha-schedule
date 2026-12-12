@@ -182,3 +182,22 @@ def test_day_page_mismatch_is_error() -> None:
     payload["pages"] = {"1": EXPECTED_DAYS[1]}  # event says EXPECTED_DAYS[0]
     errors, _warnings = validate(payload)
     assert any("pages[1]" in err for err in errors)
+
+
+def test_empty_events_and_students_are_errors() -> None:
+    payload = make_payload(); payload["events"] = []; payload["students"] = []
+    errors, _warnings = validate(payload)
+    assert any("events must not be empty" in err for err in errors)
+    assert any("students must not be empty" in err for err in errors)
+
+
+def test_duplicate_student_is_error() -> None:
+    payload = make_payload(); payload["students"].append(dict(payload["students"][0]))
+    errors, _warnings = validate(payload)
+    assert any("duplicate student" in err for err in errors)
+
+
+def test_malformed_types_are_validation_errors_not_crashes() -> None:
+    payload = make_payload(); payload["events"][0]["level"] = ["1"]; payload["students"][0]["section"] = ["1"]
+    errors, _warnings = validate(payload)
+    assert any("must be strings" in err for err in errors)

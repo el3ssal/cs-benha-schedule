@@ -1,0 +1,13 @@
+name: Schedule data correction / تصحيح بيانات الجدول
+description: Correct timetable data with a cited source
+title: "[Data] "
+labels: [documentation]
+body:
+  - type: textarea
+    id: correction
+    attributes: { label: Correction / التصحيح }
+    validations: { required: true }
+  - type: textarea
+    id: source
+    attributes: { label: Source and date / المصدر والتاريخ, description: Do not post personal data. }
+    validations: { required: true }

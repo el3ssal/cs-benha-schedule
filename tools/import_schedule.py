@@ -2,9 +2,10 @@
 
 Pipeline: load_payload -> apply_auto_fixes -> validate -> write outputs.
 
-Data source: scheadel ``const DATA`` (see tests/fixtures/reference-data.json).
-Future updates arrive as ChatGPT payloads (docs/PROMPTS.md, PROMPT A/B) saved
-under data/inbox/schedule-YYYY-MM-DD.json. No PDF parsing happens here.
+Published data currently is clearly labelled demo data in docs/data/.
+Future real updates arrive as reviewed payloads saved under
+
+data/inbox/schedule-YYYY-MM-DD.json. No PDF parsing happens here.
 
 The unique/diff key is (day, level, group, track, section, start) -- track is
 MANDATORY (L3/L4 section numbers restart at 1 in every track).
@@ -21,8 +22,10 @@ import argparse
 import datetime
 import hashlib
 import json
+import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 EXPECTED_DAYS = ["السبت", "الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس"]
@@ -198,10 +201,12 @@ def validate(payload: dict) -> tuple[list[str], list[str]]:
             else:
                 page_count = len(numbers)
             for key, day in pages.items():
-                if day not in EXPECTED_DAYS:
+                if not isinstance(day, str) or day not in EXPECTED_DAYS:
                     errors.append(f"pages[{key!r}]: unknown day {day!r}")
 
     events = payload.get("events")
+    if isinstance(events, list) and len(events) == 0:
+        errors.append("events must not be empty")
     if events is not None:
         if not isinstance(events, list):
             errors.append("events must be a list")
@@ -224,6 +229,9 @@ def validate(payload: dict) -> tuple[list[str], list[str]]:
                 level = event["level"]
                 group = event["group"]
                 track = event["track"]
+                if not isinstance(level, str) or not isinstance(track, str) or not (group is None or isinstance(group, str)):
+                    errors.append(f"{label}: level/track must be strings and group string-or-null")
+                    continue
                 if level not in ALLOWED_LEVELS:
                     errors.append(f"{label}: bad level {level!r}")
                     continue
@@ -241,7 +249,7 @@ def validate(payload: dict) -> tuple[list[str], list[str]]:
                 if not isinstance(section, str) or not section.isdigit():
                     errors.append(f"{label}: section must be a digit string")
                 day = event["day"]
-                if day not in EXPECTED_DAYS:
+                if not isinstance(day, str) or day not in EXPECTED_DAYS:
                     errors.append(f"{label}: unknown day {day!r}")
                 for field in ("start", "end"):
                     value = event[field]
@@ -292,6 +300,8 @@ def validate(payload: dict) -> tuple[list[str], list[str]]:
                     seen_keys[key] = idx
 
     students = payload.get("students")
+    if isinstance(students, list) and len(students) == 0:
+        errors.append("students must not be empty")
     student_set: set[tuple] = set()
     if students is not None:
         if not isinstance(students, list):
@@ -315,6 +325,9 @@ def validate(payload: dict) -> tuple[list[str], list[str]]:
                 group = student["group"]
                 track = student["track"]
                 section = student["section"]
+                if not all(isinstance(value, str) for value in (level, group, track, section)):
+                    errors.append(f"{label}: level/group/track/section must be strings (L3/L4 student group must be '')")
+                    continue
                 if level not in ALLOWED_LEVELS:
                     errors.append(f"{label}: bad level {level!r}")
                     continue
@@ -330,7 +343,10 @@ def validate(payload: dict) -> tuple[list[str], list[str]]:
                         errors.append(f"{label}: L3/L4 group must be '' (got {group!r})")
                 if not isinstance(section, str) or not section.isdigit():
                     errors.append(f"{label}: section must be a digit string")
-                student_set.add((level, group, track, section))
+                student_key = (level, group, track, section)
+                if student_key in student_set:
+                    errors.append(f"{label}: duplicate student {student_key!r}")
+                student_set.add(student_key)
 
     if events and students is not None and isinstance(students, list):
         for idx, event in enumerate(events):
@@ -339,6 +355,10 @@ def validate(payload: dict) -> tuple[list[str], list[str]]:
             if any(key not in event for key in ("level", "group", "track", "section")):
                 continue
             group = event["group"]
+            if not all(isinstance(event[field], str) for field in ("level", "track", "section")):
+                continue
+            if not (group is None or isinstance(group, str)):
+                continue
             section_key = (
                 event["level"],
                 "" if group is None else group,
@@ -369,9 +389,50 @@ def canonical_schedule(payload: dict) -> dict:
 def write_json(path: str | Path, data: dict) -> None:
     raw_path = Path(path)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
-    raw_path.write_text(
-        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    fd, tmp_name = tempfile.mkstemp(dir=raw_path.parent, prefix=raw_path.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_name, raw_path)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except FileNotFoundError:
+            pass
+        raise
+
+
+def write_json_pair(first: tuple[str | Path, dict], second: tuple[str | Path, dict]) -> None:
+    """Stage both files, then replace both; restore first if second fails."""
+    staged: list[tuple[Path, Path]] = []
+    backups: dict[Path, bytes | None] = {}
+    try:
+        for path, data in (first, second):
+            target = Path(path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=target.name + ".", suffix=".tmp")
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+                handle.flush(); os.fsync(handle.fileno())
+            staged.append((Path(tmp_name), target))
+            backups[target] = target.read_bytes() if target.exists() else None
+        replaced: list[Path] = []
+        try:
+            for tmp_path, target in staged:
+                os.replace(tmp_path, target); replaced.append(target)
+        except BaseException:
+            for target in replaced:
+                old = backups[target]
+                if old is None:
+                    target.unlink(missing_ok=True)
+                else:
+                    target.write_bytes(old)
+            raise
+    finally:
+        for tmp_path, _target in staged:
+            tmp_path.unlink(missing_ok=True)
 
 
 def build_meta(payload_sha256: str, schedule: dict, source: str) -> dict:
@@ -399,11 +460,11 @@ def print_report(title: str, lines: list[str]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Validate a timetable payload and write data/schedule.json + data/meta.json"
+        description="Validate a timetable payload and write docs/data/schedule.json + docs/data/meta.json"
     )
     parser.add_argument("payload", help="input JSON payload (ChatGPT output or fixture)")
-    parser.add_argument("--out", default="data/schedule.json", help="schedule output path")
-    parser.add_argument("--meta", default="data/meta.json", help="meta output path")
+    parser.add_argument("--out", default="docs/data/schedule.json", help="schedule output path")
+    parser.add_argument("--meta", default="docs/data/meta.json", help="meta output path")
     parser.add_argument(
         "--source",
         default="chatgpt-import",
@@ -439,9 +500,11 @@ def main(argv: list[str] | None = None) -> int:
             )
         return 1
 
+    if Path(args.payload).resolve() in {Path(args.out).resolve(), Path(args.meta).resolve()}:
+        print("ERROR: output paths must differ from the input payload", file=sys.stderr)
+        return 1
     schedule = canonical_schedule(fixed)
-    write_json(args.out, schedule)
-    write_json(args.meta, build_meta(payload_sha256, schedule, args.source))
+    write_json_pair((args.out, schedule), (args.meta, build_meta(payload_sha256, schedule, args.source)))
 
     print(
         f"OK: {len(schedule['events'])} events, "

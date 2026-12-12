@@ -1,83 +1,106 @@
-# جدول محاضرات حاسبات بنها (cs-benha-schedule)
+# FCAI Benha Lecture Schedule — جدول محاضرات حاسبات بنها
 
-موقع ثابت مستقل (Vanilla HTML + CSS + JS، بدون build) يعرض جدول محاضرات كلية
-الحاسبات والذكاء الاصطناعي — جامعة بنها، بالعربية (RTL) وpalette فاتح.
-البيانات من `data/schedule.json` (المصدر: `const DATA` من موقع scheadel).
+[![CI](https://github.com/el3ssal/cs-benha-schedule/actions/workflows/ci.yml/badge.svg)](https://github.com/el3ssal/cs-benha-schedule/actions/workflows/ci.yml)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license--الترخيص)
 
-## تشغيل محلي
+> **Demo data / بيانات تجريبية:** The currently published timetable is
+> synthetic demo data for illustration and testing. It is **not** an official
+> or current FCAI Benha timetable. / الجدول المنشور حاليًا بيانات تجريبية
+> للعرض والاختبار فقط، وليس جدولًا رسميًا أو حاليًا.
 
-```powershell
-python -m http.server 8000
-# ثم افتح http://127.0.0.1:8000/
+An Arabic/English, offline-ready static PWA for browsing an FCAI Benha
+lecture schedule by level, group/track and section. Vanilla HTML/CSS/JS, no
+build step, no CDN and no trackers. Lecture text itself remains Arabic
+because it is timetable data.
+
+واجهة ثابتة بالعربية والإنجليزية تعمل دون اتصال بعد أول زيارة، لعرض جدول
+محاضرات كلية الحاسبات والذكاء الاصطناعي بجامعة بنها حسب المستوى
+والمجموعة/التخصص والسكشن. بدون build أو CDN أو متتبعات.
+
+**Live site / الموقع:** https://el3ssal.github.io/cs-benha-schedule/
+
+<!-- Screenshot pending: capture the real live site after this upgrade merges.
+     Do not replace this note with a fabricated screenshot. -->
+
+## Features / المميزات
+
+- Arabic RTL and English LTR interface with a language toggle.
+- Level → group/track → section selection, saved locally and shareable by URL.
+- Today and week views, print/PDF, and PWA offline support.
+- Python validation/import/override/diff pipeline with pytest and CI gates.
+- Honest demo labelling until reviewed real timetable data is published.
+
+- واجهة عربية RTL وإنجليزية LTR مع مفتاح تبديل لغة.
+- اختيار المستوى ثم المجموعة/التخصص ثم السكشن، محفوظ محليًا وقابل للمشاركة برابط.
+- عرض اليوم والأسبوع والطباعة/PDF ودعم PWA دون اتصال.
+- خط تحقق واستيراد وتعديلات وفروقات بـ Python مع pytest وبوابات CI.
+
+## Run locally / التشغيل المحلي
+
+```bash
+python -m http.server 8000 --directory docs
+# open http://127.0.0.1:8000/
 ```
 
-## الاختبارات
+The published site lives in `docs/` for GitHub Pages `main:/docs`.
 
-```powershell
-pip install -r requirements-dev.txt
-python -m pytest -q   # بوابة الجودة — يجب أن تكون خضراء 100%
+## Tests / الاختبارات
+
+```bash
+pip install --require-hashes -r requirements.lock
+python -m pytest -q
+ruff check tools tests scripts
+python scripts/check_site.py
+node --check docs/js/app.js && node --check docs/js/data.js && node --check docs/sw.js
 ```
 
-## تحديث الجدول (PDF جديد)
+## Data / البيانات
 
-لا يوجد تحليل PDF داخل المشروع. المسار الرسمي (`docs/PROMPTS.md`):
+- Published demo data: `docs/data/schedule.json` + `docs/data/meta.json`.
+- Reviewed manual overrides: `data/overrides.json`.
+- Schema and update rules: [`documentation/DATA_CONTRACT.md`](documentation/DATA_CONTRACT.md).
+- Term cycle: [`documentation/TERM_UPDATE.md`](documentation/TERM_UPDATE.md).
 
-1. ارفع الـ PDF الجديد على ChatGPT مع **PROMPT A** → يعيد JSON كاملاً + SELF-CHECK.
-2. الصق النتيجة مع **PROMPT B** → تُحفظ في `data/inbox/schedule-YYYY-MM-DD.json`،
-   تُتحقق عبر `tools/import_schedule.py`، تُقارن عبر `tools/diff_schedule.py`،
-   ثم تُكتب `data/schedule.json` + `data/meta.json` بعد `pytest` أخضر.
-3. الـ commit (بعد الموافقة على رسالته) يشغّل `update.yml`: pytest ← تطبيق
-   `data/overrides.json` ← تقرير `diff-report.md` ← نشر GitHub Pages.
+Real data updates require a cited current source, human review of any
+AI-extracted JSON, validation, tests and a pull request. The demo label may
+only be removed when verified semester/source/date information replaces it.
 
-```powershell
-python tools/import_schedule.py data/inbox/schedule-2026-10-03.json --out data/schedule.json --meta data/meta.json
-python tools/apply_overrides.py data/schedule.json --overrides data/overrides.json --out data/schedule.json
-python tools/diff_schedule.py old.json data/schedule.json --out diff-report.md
-```
+تحديث البيانات الحقيقية يحتاج مصدرًا حاليًا موثقًا ومراجعة بشرية لأي JSON
+مستخرج بالذكاء الاصطناعي، ثم تحققًا واختبارات وPull Request.
 
-## تعديلات يدوية (overrides)
+## Optional Google Sheets overrides
 
-`data/overrides.json` فوق ناتج الاستيراد (`update`/`delete`/`add` بمفتاح
-`day+level+group+track+section+start` — `track` إلزامي). أي مفتاح مجهول = خطأ
-صريح يوقف النشر.
+`tools/sheet_sync.py` can pull reviewed overrides from a Google Sheet and
+push a display mirror after overrides are applied. CI only pulls when
+`SHEET_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON` secrets exist, scopes those
+secrets to the sync step, validates the result, and never writes to `main`.
+A Sheet-only change still needs a reviewed commit/PR to publish.
 
-### Google Sheets (T11)
+## Archived upload endpoint
 
-1. أنشئ شيت `cs-benha-schedule` بتبويبين فارغين: `mirror` و`overrides`.
-2. أنشئ service account وشارك الشيت مع إيميله بصلاحية **Editor**.
-3. ضع في GitHub Secrets: `GOOGLE_SERVICE_ACCOUNT_JSON` (محتوى JSON) و`SHEET_ID`.
-4. المزامنة: `python tools/sheet_sync.py --sheet-id <ID> --overrides-out data/overrides.json`
-   (تكتب `mirror` من الجدول الحالي وتسحب `overrides` — الأعمدة في docstring الملف).
-   خطوة `update.yml` تعمل تلقائياً عند وجود `SHEET_ID` فقط.
+The former Apps Script PDF-upload code was not deployed and has been removed
+from the public repository. It must not be deployed as written; see
+[`documentation/GAS_ARCHIVE.md`](documentation/GAS_ARCHIVE.md).
 
-## فورم الرفع من الموقع (T12)
+## Limitations / الحدود
 
-الكود المرجعي في `gas/Code.gs` — انشره أنت من `script.google.com`:
+- Current data is demo-only and must not be used as a real timetable.
+- This is an unofficial student project, not a Benha University/FCAI channel.
+- The final project icon/social card and a real screenshot are still pending
+  Ahmed's supplied icon and post-merge live capture.
 
-1. مشروع جديد → الصق الملف → فعّل Script Properties (server-side فقط):
-   `PASSCODE_HASH` = `hex(SHA-256(passcode))`، و`GITHUB_PAT` (صلاحية
-   contents:write على هذا الريبو فقط)، و`GITHUB_REPO` و`GITHUB_BRANCH` و`PDF_PATH`.
-2. Deploy → Web app → Execute as: Me → Access: Anyone → انسخ رابط `/exec`.
-3. أي commit عبر الـ PAT يشغّل `update.yml` تلقائياً (عكس `GITHUB_TOKEN`).
+## Contributing and support / المساهمة والدعم
 
-## PWA
+See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SUPPORT.md`](SUPPORT.md) and
+[`SECURITY.md`](SECURITY.md).
 
-`sw.js` في الجذر: cache-first للواجهة، network-first مع fallback لبيانات
-الجدول. **عند كل نشر يغيّر ملفات الواجهة: ارفع `CACHE_VERSION` في `sw.js`**
-وإلا رأى الطلاب نسخة قديمة مخزنة.
+## License / الترخيص
 
-## النشر (T10 — يحتاج موافقة)
+Project code is dual-licensed under **MIT OR Apache-2.0**; see
+[`LICENSE-MIT`](LICENSE-MIT) and [`LICENSE-APACHE`](LICENSE-APACHE).
+The licence covers project code, not any faculty timetable data. Bundled
+Cairo font subsets and demo-data notices are in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-الريبو يجب أن يكون **PUBLIC** (Pages المجاني للعام فقط):
-
-```powershell
-git init -b main
-git add .
-git commit -m "<رسالة تُطلب من أحمد أولاً>"
-C:\Program` Files\GitHub` CLI\gh.exe repo create cs-benha-schedule --public --source . --push
-```
-
-## المتبقي (خطوات يدوية من أحمد فقط — الكود جاهز)
-
-- T11: إنشاء الـ Sheet ومشاركته مع إيميل الـ service account (الكود `tools/sheet_sync.py` جاهز ومُختبَر).
-- T12: لصق `gas/Code.gs` ونشر الـ web app + تعبئة الـ Secrets (الكود جاهز).
+كود المشروع مرخص ترخيصًا مزدوجًا **MIT OR Apache-2.0**. الترخيص يخص كود
+المشروع لا بيانات جدول الكلية.

@@ -15,32 +15,18 @@
   font-display: swap;
   unicode-range: U+0000-00FF, U+2000-206F;
 }
-@font-face {
-  font-family: "Cairo";
-  src: url("../fonts/cairo-700-arabic.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
-}
-@font-face {
-  font-family: "Cairo";
-  src: url("../fonts/cairo-700-latin.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+2000-206F;
-}
-
 :root {
-  --bg: #fafaf8;
+  --bg: #f7f5ef;
   --surface: #fff;
   --ink: #1a1a1a;
-  --muted: #6b7280;
-  --line: #e5e7eb;
-  --primary: #2563eb;
-  --primary-soft: #eff6ff;
-  --ring: rgba(37, 99, 235, 0.35);
+  --muted: #526173;
+  --line: #d9d7ce;
+  --primary: #4338ca;
+  --primary-soft: #eef2ff;
+  --ring: rgba(67, 56, 202, 0.4);
+  --petroleum: #0f766e;
+  --yellow: #eab308;
+  --yellow-soft: #fef9c3;
   --radius-card: 18px;
   --radius-control: 12px;
   --shadow-card:
@@ -53,7 +39,9 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, rgba(67, 56, 202, 0.13) 1px, transparent 1.4px);
+  background-size: 24px 24px;
   color: var(--ink);
   font-family: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
   font-size: 16px;
@@ -84,6 +72,13 @@ body {
 }
 
 .site-header { padding: 28px 0 8px; }
+.language-toggle { margin-inline-start: auto; }
+.btn-small { padding: 6px 12px; font-size: 14px; }
+.demo-banner, .update-banner { border-radius: var(--radius-control); padding: 10px 14px; }
+.demo-banner { background: var(--yellow-soft); border: 1px solid var(--yellow); color: #713f12; }
+.update-banner { background: #ecfdf5; border: 1px solid var(--petroleum); color: #134e4a; display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.update-banner[hidden] { display: none; }
+#results { scroll-margin-top: 16px; }
 .brand-row {
   display: flex;
   align-items: center;
@@ -93,9 +88,10 @@ body {
   inline-size: 44px;
   block-size: 44px;
   border-radius: 14px;
-  background: var(--primary);
+  background: linear-gradient(135deg, var(--primary), var(--petroleum));
   color: #fff;
   font-weight: 700;
+  box-shadow: inset 0 -5px 0 var(--yellow);
   display: grid;
   place-items: center;
   font-size: 18px;
@@ -163,7 +159,7 @@ body {
 
 .today-card {
   margin: 0 0 18px;
-  border-color: var(--primary);
+  border-color: var(--petroleum);
   background: linear-gradient(180deg, var(--primary-soft), var(--surface) 140%);
 }
 .today-card h2, .week h2 { margin: 0 0 10px; font-size: 20px; }
@@ -196,7 +192,7 @@ body {
 .event:first-of-type { border-top: 0; }
 .event-time {
   background: var(--primary-soft);
-  color: var(--primary);
+  color: #134e4a;
   border-radius: var(--radius-control);
   font-weight: 700;
   font-size: 14px;
@@ -234,6 +230,7 @@ body {
   cursor: pointer;
 }
 .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn:hover { border-color: var(--petroleum); }
 
 .site-footer {
   margin-top: 26px;
