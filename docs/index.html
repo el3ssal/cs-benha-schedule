@@ -25,7 +25,8 @@
   <meta name="twitter:description" content="Arabic/English offline-ready lecture schedule PWA with clearly labelled demo data.">
   <meta name="twitter:image" content="https://el3ssal.github.io/cs-benha-schedule/og-image.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon-dark.svg" media="(prefers-color-scheme: dark)">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./css/style.css">
   <link rel="stylesheet" href="./css/print.css" media="print">
@@ -35,7 +36,7 @@
   <div class="page">
     <header class="site-header">
       <div class="brand-row">
-        <div class="brand-mark" aria-hidden="true">CS</div>
+        <div class="brand-mark" aria-hidden="true"><img src="./icons/favicon.svg" alt="" width="32" height="32"></div>
         <p class="kicker" id="kicker">جامعة بنها · كلية الحاسبات والذكاء الاصطناعي</p>
         <button class="btn btn-small language-toggle" id="language_toggle" type="button" aria-label="Switch to English">English</button>
       </div>
