@@ -51,8 +51,10 @@ def test_update_changes_cell() -> None:
 
 
 def test_delete_removes_event() -> None:
-    result = apply_overrides(make_schedule(), [{"op": "delete", "key": make_key()}])
-    assert result["events"] == []
+    schedule = make_schedule()
+    schedule["events"].append(dict(schedule["events"][0], start="10:30", end="12:00", text="باقية"))
+    result = apply_overrides(schedule, [{"op": "delete", "key": make_key()}])
+    assert [event["text"] for event in result["events"]] == ["باقية"]
 
 
 def test_add_inserts_event() -> None:
@@ -95,8 +97,10 @@ def test_bad_op_is_error() -> None:
         apply_overrides(make_schedule(), [{"op": "rename", "key": make_key()}])
 
 
-def test_load_overrides_missing_file_is_empty(tmp_path) -> None:
-    assert load_overrides(tmp_path / "nope.json") == []
+def test_load_overrides_missing_file_fails_loudly(tmp_path) -> None:
+    with pytest.raises(OverrideError):
+        load_overrides(tmp_path / "nope.json")
+    assert load_overrides(tmp_path / "nope.json", allow_missing=True) == []
 
 
 def test_apply_does_not_mutate_input() -> None:

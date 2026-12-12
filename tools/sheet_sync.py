@@ -10,11 +10,11 @@ Sheet layout (tab `overrides`, first row = header):
 - add: key columns + text + end + page (a full new event).
 - Empty group cell with level 3/4 means null (matches events schema).
 
-Tab `mirror` is display-only: rewritten from data/schedule.json after import.
+Tab `mirror` is display-only: rewritten from the published schedule after overrides are applied.
 
 Auth: a service account shared on the sheet as Editor. Credentials come from
 env GOOGLE_SERVICE_ACCOUNT_JSON (JSON content or a file path) or
---service-account (file path). Needs `gspread` (ask before installing).
+--service-account (file path). Needs the pinned `gspread` dependency in tools/requirements.txt.
 """
 
 from __future__ import annotations
@@ -118,28 +118,45 @@ def open_sheet(sheet_id: str, service_account: str | None):
     return client.open_by_key(sheet_id)
 
 
-def pull_overrides(sheet_id: str, service_account: str | None) -> list[dict]:
-    sheet = open_sheet(sheet_id, service_account)
+def validate_header(rows: list[list]) -> None:
+    if not rows:
+        raise SheetError("overrides tab is empty; expected a header row")
+    header = [(cell or "").strip() for cell in rows[0][:len(HEADERS)]]
+    if header != HEADERS:
+        raise SheetError(f"overrides header mismatch: expected {HEADERS}, got {header}")
+
+
+def pull_overrides(sheet_id: str, service_account: str | None, sheet=None) -> list[dict]:
+    sheet = sheet or open_sheet(sheet_id, service_account)
     tab = sheet.worksheet(OVERRIDES_TAB)
     rows = tab.get_all_values()
-    if not rows:
-        return []
+    validate_header(rows)
     return parse_override_rows(rows[1:])
 
 
-def push_mirror(sheet_id: str, service_account: str | None, schedule: dict) -> int:
-    sheet = open_sheet(sheet_id, service_account)
+def _sheet_safe(value):
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@"):
+        return "'" + value
+    return value
+
+
+def push_mirror(sheet_id: str, service_account: str | None, schedule: dict, sheet=None) -> int:
+    sheet = sheet or open_sheet(sheet_id, service_account)
+    header = ["day", "level", "group", "track", "section", "start", "end", "text", "page"]
+    body = [
+        [_sheet_safe(event.get(col, "") if event.get(col) is not None else "") for col in header]
+        for event in schedule["events"]
+    ]
     try:
         tab = sheet.worksheet(MIRROR_TAB)
     except Exception:
-        tab = sheet.add_worksheet(title=MIRROR_TAB, rows=100, cols=10)
-    header = ["day", "level", "group", "track", "section", "start", "end", "text", "page"]
-    body = [
-        [event.get(col, "") if event.get(col) is not None else "" for col in header]
-        for event in schedule["events"]
-    ]
-    tab.clear()
-    tab.update([header] + body)
+        tab = sheet.add_worksheet(title=MIRROR_TAB, rows=max(100, len(body) + 1), cols=len(header))
+    # Write the replacement first (RAW prevents formula interpretation), then
+    # clear only stale rows below it. This avoids an empty mirror on failure.
+    tab.update([header] + body, value_input_option="RAW")
+    old_rows = len(tab.get_all_values())
+    if old_rows > len(body) + 1:
+        tab.batch_clear([f"A{len(body) + 2}:I{old_rows}"])
     return len(body)
 
 
@@ -147,20 +164,23 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Sync mirror/overrides with Google Sheets")
     parser.add_argument("--sheet-id", default=os.environ.get("SHEET_ID", ""))
     parser.add_argument("--service-account", default=None)
-    parser.add_argument("--schedule", default="data/schedule.json")
+    parser.add_argument("--schedule", default="docs/data/schedule.json")
     parser.add_argument("--overrides-out", default="data/overrides.json")
     parser.add_argument("--mirror-only", action="store_true")
+    parser.add_argument("--pull-only", action="store_true", help="only pull overrides; do not push mirror")
     args = parser.parse_args(argv)
 
     if not args.sheet_id:
         print("ERROR: missing --sheet-id (or SHEET_ID env)", file=sys.stderr)
         return 1
     try:
-        schedule = json.loads(Path(args.schedule).read_text(encoding="utf-8"))
-        pushed = push_mirror(args.sheet_id, args.service_account, schedule)
-        print(f"OK: mirror updated ({pushed} events)")
+        sheet = open_sheet(args.sheet_id, args.service_account)
+        if not args.pull_only:
+            schedule = json.loads(Path(args.schedule).read_text(encoding="utf-8"))
+            pushed = push_mirror(args.sheet_id, args.service_account, schedule, sheet=sheet)
+            print(f"OK: mirror updated ({pushed} events)")
         if not args.mirror_only:
-            overrides = pull_overrides(args.sheet_id, args.service_account)
+            overrides = pull_overrides(args.sheet_id, args.service_account, sheet=sheet)
             out = Path(args.overrides_out)
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(
@@ -168,7 +188,9 @@ def main(argv: list[str] | None = None) -> int:
                 encoding="utf-8",
             )
             print(f"OK: pulled {len(overrides)} override(s) -> {args.overrides_out}")
-    except (SheetError, FileNotFoundError, json.JSONDecodeError, OSError) as exc:
+    except Exception as exc:  # gspread APIError included; fail with a clean message
+        if exc.__class__.__name__ not in {"SheetError", "FileNotFoundError", "JSONDecodeError", "OSError", "APIError", "SpreadsheetNotFound", "WorksheetNotFound"}:
+            raise
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     return 0

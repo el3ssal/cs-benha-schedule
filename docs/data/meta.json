@@ -1,0 +1,10 @@
+{
+  "generated_at": "2026-12-12T00:00:00Z",
+  "payload_sha256": "f3f5abd41c5aec8b59a8035493626389358cb7ce1a812a8bf93bcfa9183d098f",
+  "events_count": 48,
+  "students_count": 16,
+  "source": "demo",
+  "status": "demo",
+  "notice_ar": "بيانات تجريبية للعرض فقط وليست جدولًا رسميًا أو حاليًا",
+  "notice_en": "Demo data for illustration only; not an official or current timetable"
+}

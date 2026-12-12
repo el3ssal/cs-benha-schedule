@@ -1,1 +1,2 @@
-ChatGPT payloads land here as schedule-YYYY-MM-DD.json (see docs/PROMPTS.md, PROMPT B).
+Reviewed timetable payloads land here locally as schedule-YYYY-MM-DD.json.
+See documentation/DATA_CONTRACT.md. Payload JSON files are gitignored.

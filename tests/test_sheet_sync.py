@@ -2,7 +2,7 @@
 
 import pytest
 
-from tools.sheet_sync import HEADERS, SheetError, parse_override_rows
+from tools.sheet_sync import HEADERS, SheetError, parse_override_rows, validate_header
 
 
 def make_row(**parts: str) -> list:
@@ -102,3 +102,11 @@ def test_add_without_event_fields_is_error() -> None:
     rows = [make_row(**{**base_key(), "op": "add"})]
     with pytest.raises(SheetError):
         parse_override_rows(rows)
+
+
+def test_header_must_match_exactly() -> None:
+    validate_header([HEADERS])
+    with pytest.raises(SheetError):
+        validate_header([make_row(**base_key())])
+    with pytest.raises(SheetError):
+        validate_header([])

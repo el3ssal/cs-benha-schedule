@@ -24,7 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from tools.import_schedule import EVENT_KEYS, canonical_schedule, validate  # noqa: E402
+from tools.import_schedule import EVENT_KEYS, canonical_schedule, validate, write_json  # noqa: E402
 
 OVERRIDE_OPS = ("update", "delete", "add")
 KEY_FIELDS = ("day", "level", "group", "track", "section", "start")
@@ -53,6 +53,19 @@ def apply_overrides(schedule: dict, overrides: list[dict]) -> dict:
     events = [dict(event) for event in schedule["events"]]
     index = {event_key(event): pos for pos, event in enumerate(events)}
 
+    pre_errors: list[str] = []
+    for pos, override in enumerate(overrides):
+        if not isinstance(override, dict):
+            pre_errors.append(f"overrides[{pos}]: must be an object")
+        elif override.get("op") not in OVERRIDE_OPS:
+            pre_errors.append(f"overrides[{pos}]: bad op {override.get('op')!r}")
+        else:
+            try:
+                normalize_key(override.get("key"), f"overrides[{pos}]")
+            except OverrideError as exc:
+                pre_errors.append(str(exc))
+    if pre_errors:
+        raise OverrideError("; ".join(pre_errors))
     for pos, override in enumerate(overrides):
         label = f"overrides[{pos}]"
         if not isinstance(override, dict):
@@ -71,19 +84,21 @@ def apply_overrides(schedule: dict, overrides: list[dict]) -> dict:
             unknown = [field for field in changes if field not in SETTABLE_FIELDS]
             if unknown:
                 raise OverrideError(f"{label}: cannot set fields {unknown}")
-            target = events[index[key]]
+            target_pos = index[key]
+            target = events[target_pos]
             target.update(changes)
             new_key = event_key(target)
             if new_key != key and new_key in index:
                 raise OverrideError(f"{label}: update collides with {new_key!r}")
             del index[key]
-            index[new_key] = events.index(target)
+            index[new_key] = target_pos
 
         elif op == "delete":
             if key not in index:
                 raise OverrideError(f"{label}: delete on unknown key {key!r}")
             removed = events.pop(index[key])
-            assert event_key(removed) == key
+            if event_key(removed) != key:
+                raise OverrideError(f"{label}: internal index mismatch")
             index = {event_key(event): i for i, event in enumerate(events)}
 
         elif op == "add":
@@ -111,14 +126,16 @@ def apply_overrides(schedule: dict, overrides: list[dict]) -> dict:
         }
     )
     if errors:
-        raise OverrideError(f"result failed validation: {errors[0]}")
+        raise OverrideError("result failed validation: " + "; ".join(errors))
     return result
 
 
-def load_overrides(path: str | Path) -> list[dict]:
+def load_overrides(path: str | Path, *, allow_missing: bool = False) -> list[dict]:
     raw_path = Path(path)
     if not raw_path.exists():
-        return []
+        if allow_missing:
+            return []
+        raise OverrideError(f"overrides file not found: {raw_path}")
     data = json.loads(raw_path.read_text(encoding="utf-8"))
     if isinstance(data, dict):
         data = data.get("overrides", [])
@@ -132,26 +149,22 @@ def main(argv: list[str] | None = None) -> int:
         description="Apply overrides JSON on top of data/schedule.json"
     )
     parser.add_argument("schedule", help="input schedule.json")
+    parser.add_argument("--allow-missing-overrides", action="store_true", help="explicitly allow a missing overrides file")
     parser.add_argument(
         "--overrides", default="data/overrides.json", help="overrides file"
     )
-    parser.add_argument("--out", default="data/schedule.json", help="output path")
+    parser.add_argument("--out", default="docs/data/schedule.json", help="output path")
     args = parser.parse_args(argv)
 
     try:
         schedule = json.loads(Path(args.schedule).read_text(encoding="utf-8"))
-        overrides = load_overrides(args.overrides)
+        overrides = load_overrides(args.overrides, allow_missing=args.allow_missing_overrides)
         result = apply_overrides(schedule, overrides)
     except (OverrideError, FileNotFoundError, json.JSONDecodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 
-    out_path = Path(args.out)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(
-        json.dumps(canonical_schedule(result), ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    write_json(args.out, canonical_schedule(result))
     print(f"OK: applied {len(overrides)} override(s) -> {args.out}")
     return 0
 

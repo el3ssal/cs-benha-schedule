@@ -1,0 +1,13 @@
+name: Feature request / طلب ميزة
+description: Suggest an improvement
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes: { label: Problem / المشكلة }
+    validations: { required: true }
+  - type: textarea
+    id: proposal
+    attributes: { label: Proposed solution / الحل المقترح }
+    validations: { required: true }
