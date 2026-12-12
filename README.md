@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icons/favicon.svg" alt="CS Benha Schedule icon" width="96" height="96"></p>
+
 # FCAI Benha Lecture Schedule — جدول محاضرات حاسبات بنها
 
 [![CI](https://github.com/el3ssal/cs-benha-schedule/actions/workflows/ci.yml/badge.svg)](https://github.com/el3ssal/cs-benha-schedule/actions/workflows/ci.yml)

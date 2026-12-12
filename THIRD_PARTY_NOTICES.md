@@ -16,3 +16,7 @@ Ahmed's final project icon are supplied.
 
 `docs/data/schedule.json` currently contains synthetic demo data created for
 illustration and testing. It is not an official or current faculty timetable.
+
+## Icon
+
+The project icon was provided by Ahmed Elassal, who confirmed he is authorized to use it. No upstream source is claimed here.
