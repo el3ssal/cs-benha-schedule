@@ -4,7 +4,7 @@
  * scripts/check_site.py enforces the version marker below.
  */
 
-const CACHE_VERSION = "v3-2026-12-12";
+const CACHE_VERSION = "v3-e0ad9f77bb0b";
 const CACHE_NAME = "cs-benha-schedule-" + CACHE_VERSION;
 const SHELL_FILES = [
   "./", "./index.html", "./css/style.css", "./css/print.css",

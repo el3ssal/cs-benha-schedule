@@ -18,3 +18,6 @@ diff-report.md
 data/inbox/*.json
 !data/inbox/.gitkeep
 .ruff_cache/
+*.pfx
+secrets/
+data/inbox/*.pdf
