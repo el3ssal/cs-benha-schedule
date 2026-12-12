@@ -24,8 +24,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      SHEET_CSV_URL: ${{ vars.SHEET_CSV_URL }}
-      GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+      SHEET_ID: ${{ vars.SHEET_ID }}
+      SHEET_GID: ${{ vars.SHEET_GID }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -37,10 +37,9 @@ jobs:
       - name: Quality gate
         run: python -m pytest -q
       - name: Sync Sheet overrides into data/overrides.json
-        if: env.SHEET_CSV_URL != ''
-        run: python tools/sync_sheet_overrides.py
+        run: python tools/sync_sheet_overrides.py --sheet-id "$SHEET_ID" --gid "$SHEET_GID" --out data/overrides.json
       - name: Apply overrides into data/schedule.json
-        run: python tools/apply_overrides.py
+        run: python tools/apply_overrides.py data/schedule.json data/overrides.json
       - name: Version diff vs previous commit
         run: |
           git show HEAD~1:data/schedule.json > /tmp/old.json 2>/dev/null || echo '{"levels":{}}' > /tmp/old.json
@@ -52,7 +51,7 @@ jobs:
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
-          path: .
+          path: "."
 
   deploy:
     needs: build
