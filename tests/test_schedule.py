@@ -1,7 +1,7 @@
 """Consistency tests for the published demo schedule (quality gate).
 
 Counts are dynamic from meta.json so a legitimate data update does not need
-hand-edited constants. The reference fixture is no longer a golden gate.
+hand-edited constants.
 """
 
 import json
@@ -12,7 +12,6 @@ from tools.import_schedule import EXPECTED_DAYS, validate
 ROOT = Path(__file__).resolve().parents[1]
 SCHEDULE_PATH = ROOT / "docs" / "data" / "schedule.json"
 META_PATH = ROOT / "docs" / "data" / "meta.json"
-REFERENCE_PATH = ROOT / "tests" / "fixtures" / "reference-data.json"
 
 
 def load_json(path: Path) -> dict:
