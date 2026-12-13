@@ -5,6 +5,10 @@ based on Keep a Changelog. No releases have been published yet.
 
 ## Unreleased
 
+- Icon background changed from blue to white (green calendar glyph on a
+  white tile with a yellow bottom edge) across the site header, favicons,
+  PWA icons, README and social/OG card.
+
 - Formatter adopted for JS/CSS: pinned Prettier 3.10.2 config
   (`.prettierrc.json` + `.prettierignore`, code-only scope) checked
   in CI; existing JS/CSS reformatted mechanically, no behavior change.
