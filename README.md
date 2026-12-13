@@ -21,6 +21,8 @@ because it is timetable data.
 
 **Live site / الموقع:** https://el3ssal.github.io/cs-benha-schedule/
 
+![Screenshot of the live schedule site (Arabic UI) with the yellow demo-data banner — لقطة من الموقع الحي بالعربية مع شريط البيانات التجريبية](assets/screenshot.png)
+
 ## Features / المميزات
 
 - Arabic RTL and English LTR interface with a language toggle.
