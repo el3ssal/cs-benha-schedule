@@ -1,4 +1,5 @@
 """Static checks for docs/: links, demo labelling, meta, SW and XSS sinks."""
+
 from __future__ import annotations
 import hashlib
 import json
@@ -10,12 +11,14 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 errors: list[str] = []
 
+
 def require(condition: bool, message: str) -> None:
     if not condition:
         errors.append(message)
 
+
 index = (DOCS / "index.html").read_text(encoding="utf-8")
-for needle in ("بيانات تجريبية", "Demo", "og:image", "twitter:card", "canonical", "hreflang=\"en\""):
+for needle in ("بيانات تجريبية", "Demo", "og:image", "twitter:card", "canonical", 'hreflang="en"'):
     require(needle in index, f"index.html missing {needle}")
 for ref in re.findall(r'(?:href|src)="(\./[^"#?]+)', index):
     require((DOCS / ref[2:]).exists(), f"missing linked file {ref}")
@@ -26,18 +29,36 @@ require(meta.get("events_count") == len(schedule["events"]), "meta events_count 
 require(meta.get("students_count") == len(schedule["students"]), "meta students_count mismatch")
 manifest = json.loads((DOCS / "manifest.json").read_text(encoding="utf-8"))
 for icon in manifest.get("icons", []):
-    require((DOCS / icon["src"].removeprefix("./")).exists(), f"missing manifest icon {icon['src']}")
+    require(
+        (DOCS / icon["src"].removeprefix("./")).exists(), f"missing manifest icon {icon['src']}"
+    )
 sw = (DOCS / "sw.js").read_text(encoding="utf-8")
 require("response.ok" in sw and "url.origin" in sw, "service worker must cache only ok same-origin")
-shell = ["index.html", "css/style.css", "css/print.css", "js/app.js", "js/data.js",
-         "manifest.json", "icons/favicon.svg", "icons/icon-192.png", "icons/icon-512.png",
-         "fonts/cairo-400-arabic.woff2", "fonts/cairo-400-latin.woff2"]
+shell = [
+    "index.html",
+    "css/style.css",
+    "css/print.css",
+    "js/app.js",
+    "js/data.js",
+    "manifest.json",
+    "icons/favicon.svg",
+    "icons/icon-192.png",
+    "icons/icon-512.png",
+    "fonts/cairo-400-arabic.woff2",
+    "fonts/cairo-400-latin.woff2",
+]
 digest = hashlib.sha256()
 for rel in shell:
-    digest.update(rel.encode()); digest.update((DOCS / rel).read_bytes())
-require(f'"{digest.hexdigest()[:12]}"' in sw or digest.hexdigest()[:12] in sw,
-        "sw CACHE_VERSION must embed shell hash " + digest.hexdigest()[:12])
-require("cairo-700" not in (DOCS / "css/style.css").read_text(encoding="utf-8"), "duplicate Cairo 700 claim remains")
+    digest.update(rel.encode())
+    digest.update((DOCS / rel).read_bytes())
+require(
+    f'"{digest.hexdigest()[:12]}"' in sw or digest.hexdigest()[:12] in sw,
+    "sw CACHE_VERSION must embed shell hash " + digest.hexdigest()[:12],
+)
+require(
+    "cairo-700" not in (DOCS / "css/style.css").read_text(encoding="utf-8"),
+    "duplicate Cairo 700 claim remains",
+)
 app = (DOCS / "js/app.js").read_text(encoding="utf-8")
 require("escape_html(event.text)" in app, "event text must be escaped")
 require("http://" not in index and "https://cdn" not in index, "external CDN in index")

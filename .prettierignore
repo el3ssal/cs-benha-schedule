@@ -1,0 +1,15 @@
+# Formatter scope is code only (JS/MJS/CSS, plus Python via Ruff in
+# cs-benha-schedule). Hand-maintained bilingual HTML/Markdown/YAML and
+# generated or data JSON are intentionally excluded: reformatting them
+# would churn RTL content and data files without changing behavior.
+# See CONTRIBUTING.md ("Formatting").
+*.html
+*.md
+*.yml
+*.yaml
+*.json
+*.webmanifest
+*.svg
+assets/
+docs/fonts/
+docs/data/

@@ -5,6 +5,12 @@ based on Keep a Changelog. No releases have been published yet.
 
 ## Unreleased
 
+- Formatter adopted for JS/CSS: pinned Prettier 3.10.2 config
+  (`.prettierrc.json` + `.prettierignore`, code-only scope) checked
+  in CI; existing JS/CSS reformatted mechanically, no behavior change.
+- Python formatted with Ruff (`ruff format --check` in CI) and
+  browser-logic tests added (`tests-js/app.test.mjs`), run in CI.
+
 ### Changed
 - Moved the published PWA to `docs/` for GitHub Pages `main:/docs`.
 - Replaced the published timetable with clearly labelled synthetic demo data.

@@ -27,6 +27,14 @@ jobs:
           cache-dependency-path: requirements.lock
       - run: pip install --require-hashes -r requirements.lock
       - run: ruff check tools tests scripts
+      - run: ruff format --check tools tests scripts
       - run: python -m pytest -q
       - run: python scripts/check_site.py
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Formatter check (Prettier, pinned)
+        run: npx --yes prettier@3.10.2 --check "**/*.{js,mjs,css}"
       - run: node --check docs/js/app.js && node --check docs/js/data.js && node --check docs/sw.js
+      - name: Browser-logic tests
+        run: node tests-js/app.test.mjs

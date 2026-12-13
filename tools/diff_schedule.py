@@ -80,19 +80,25 @@ def render_report(diff: dict) -> str:
     if diff["added"]:
         lines.append("## مضافة")
         for event in diff["added"]:
-            lines.append(f"- {escape_markdown(describe_key(event_key(event)))}: {escape_markdown(event.get('text', ''))}")
+            lines.append(
+                f"- {escape_markdown(describe_key(event_key(event)))}: {escape_markdown(event.get('text', ''))}"
+            )
         lines.append("")
     if diff["removed"]:
         lines.append("## محذوفة")
         for event in diff["removed"]:
-            lines.append(f"- {escape_markdown(describe_key(event_key(event)))}: {escape_markdown(event.get('text', ''))}")
+            lines.append(
+                f"- {escape_markdown(describe_key(event_key(event)))}: {escape_markdown(event.get('text', ''))}"
+            )
         lines.append("")
     if diff["changed"]:
         lines.append("## معدلة")
         for item in diff["changed"]:
             lines.append(f"- {describe_key(item['key'])}:")
             for field, (before, after) in item["diffs"].items():
-                lines.append(f"  - {field}: {escape_markdown(repr(before))} -> {escape_markdown(repr(after))}")
+                lines.append(
+                    f"  - {field}: {escape_markdown(repr(before))} -> {escape_markdown(repr(after))}"
+                )
         lines.append("")
     if not diff["added"] and not diff["removed"] and not diff["changed"]:
         lines.append("لا توجد فروقات.")
@@ -119,8 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(render_report(diff), encoding="utf-8")
     print(
-        f"OK: +{len(diff['added'])} -{len(diff['removed'])} "
-        f"~{len(diff['changed'])} -> {args.out}"
+        f"OK: +{len(diff['added'])} -{len(diff['removed'])} ~{len(diff['changed'])} -> {args.out}"
     )
     return 0
 
