@@ -42,8 +42,19 @@ STUDENT_KEYS = ("level", "group", "track", "section")
 
 # 45-minute slots from 09:00 to 18:00, no leading zero (matches the reference).
 GRID = [
-    "9:00", "9:45", "10:30", "11:15", "12:00", "12:45", "13:30",
-    "14:15", "15:00", "15:45", "16:30", "17:15", "18:00",
+    "9:00",
+    "9:45",
+    "10:30",
+    "11:15",
+    "12:00",
+    "12:45",
+    "13:30",
+    "14:15",
+    "15:00",
+    "15:45",
+    "16:30",
+    "17:15",
+    "18:00",
 ]
 GRID_SET = set(GRID)
 
@@ -155,10 +166,7 @@ def apply_auto_fixes(payload: dict) -> tuple[dict, list[str]]:
 
 
 def has_presentation_forms(value: str) -> bool:
-    return any(
-        any(low <= ord(char) <= high for low, high in PRESENTATION_RANGES)
-        for char in value
-    )
+    return any(any(low <= ord(char) <= high for low, high in PRESENTATION_RANGES) for char in value)
 
 
 def validate(payload: dict) -> tuple[list[str], list[str]]:
@@ -229,7 +237,11 @@ def validate(payload: dict) -> tuple[list[str], list[str]]:
                 level = event["level"]
                 group = event["group"]
                 track = event["track"]
-                if not isinstance(level, str) or not isinstance(track, str) or not (group is None or isinstance(group, str)):
+                if (
+                    not isinstance(level, str)
+                    or not isinstance(track, str)
+                    or not (group is None or isinstance(group, str))
+                ):
                     errors.append(f"{label}: level/track must be strings and group string-or-null")
                     continue
                 if level not in ALLOWED_LEVELS:
@@ -288,9 +300,7 @@ def validate(payload: dict) -> tuple[list[str], list[str]]:
                     and day in EXPECTED_DAYS
                     and pages[str(page)] != day
                 ):
-                    errors.append(
-                        f"{label}: day {day!r} != pages[{page}] ({pages[str(page)]!r})"
-                    )
+                    errors.append(f"{label}: day {day!r} != pages[{page}] ({pages[str(page)]!r})")
                 key = (day, level, group, track, section, start)
                 if key in seen_keys:
                     errors.append(
@@ -326,7 +336,9 @@ def validate(payload: dict) -> tuple[list[str], list[str]]:
                 track = student["track"]
                 section = student["section"]
                 if not all(isinstance(value, str) for value in (level, group, track, section)):
-                    errors.append(f"{label}: level/group/track/section must be strings (L3/L4 student group must be '')")
+                    errors.append(
+                        f"{label}: level/group/track/section must be strings (L3/L4 student group must be '')"
+                    )
                     continue
                 if level not in ALLOWED_LEVELS:
                     errors.append(f"{label}: bad level {level!r}")
@@ -375,12 +387,9 @@ def canonical_schedule(payload: dict) -> dict:
     """Return the canonical schedule object (only the 4 official keys)."""
     return {
         "days": list(payload["days"]),
-        "events": [
-            {key: event[key] for key in EVENT_KEYS} for event in payload["events"]
-        ],
+        "events": [{key: event[key] for key in EVENT_KEYS} for event in payload["events"]],
         "students": [
-            {key: student[key] for key in STUDENT_KEYS}
-            for student in payload["students"]
+            {key: student[key] for key in STUDENT_KEYS} for student in payload["students"]
         ],
         "pages": dict(payload["pages"]),
     }
@@ -412,16 +421,20 @@ def write_json_pair(first: tuple[str | Path, dict], second: tuple[str | Path, di
         for path, data in (first, second):
             target = Path(path)
             target.parent.mkdir(parents=True, exist_ok=True)
-            fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=target.name + ".", suffix=".tmp")
+            fd, tmp_name = tempfile.mkstemp(
+                dir=target.parent, prefix=target.name + ".", suffix=".tmp"
+            )
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
                 handle.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-                handle.flush(); os.fsync(handle.fileno())
+                handle.flush()
+                os.fsync(handle.fileno())
             staged.append((Path(tmp_name), target))
             backups[target] = target.read_bytes() if target.exists() else None
         replaced: list[Path] = []
         try:
             for tmp_path, target in staged:
-                os.replace(tmp_path, target); replaced.append(target)
+                os.replace(tmp_path, target)
+                replaced.append(target)
         except BaseException:
             for target in replaced:
                 old = backups[target]
@@ -495,16 +508,16 @@ def main(argv: list[str] | None = None) -> int:
         for line in errors[:MAX_REPORT_LINES]:
             print(f"  - {line}", file=sys.stderr)
         if len(errors) > MAX_REPORT_LINES:
-            print(
-                f"  ... and {len(errors) - MAX_REPORT_LINES} more", file=sys.stderr
-            )
+            print(f"  ... and {len(errors) - MAX_REPORT_LINES} more", file=sys.stderr)
         return 1
 
     if Path(args.payload).resolve() in {Path(args.out).resolve(), Path(args.meta).resolve()}:
         print("ERROR: output paths must differ from the input payload", file=sys.stderr)
         return 1
     schedule = canonical_schedule(fixed)
-    write_json_pair((args.out, schedule), (args.meta, build_meta(payload_sha256, schedule, args.source)))
+    write_json_pair(
+        (args.out, schedule), (args.meta, build_meta(payload_sha256, schedule, args.source))
+    )
 
     print(
         f"OK: {len(schedule['events'])} events, "

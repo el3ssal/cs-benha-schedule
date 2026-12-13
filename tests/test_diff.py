@@ -73,7 +73,9 @@ def test_track_disambiguates_l3_sections() -> None:
 
 def test_numeric_time_sort_and_markdown_escape() -> None:
     old = make_schedule([])
-    new = make_schedule([make_event(start="13:30", text="x"), make_event(start="9:00", text="[bad](x)")])
+    new = make_schedule(
+        [make_event(start="13:30", text="x"), make_event(start="9:00", text="[bad](x)")]
+    )
     diff = diff_schedules(old, new)
     assert [event["start"] for event in diff["added"]] == ["9:00", "13:30"]
     assert "\\[bad\\]" in render_report(diff)
@@ -81,5 +83,6 @@ def test_numeric_time_sort_and_markdown_escape() -> None:
 
 def test_duplicate_keys_are_rejected() -> None:
     import pytest
+
     with pytest.raises(ValueError):
         diff_schedules(make_schedule([make_event(), make_event()]), make_schedule([]))

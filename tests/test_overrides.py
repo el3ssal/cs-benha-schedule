@@ -78,9 +78,7 @@ def test_unknown_key_is_hard_error() -> None:
             [{"op": "update", "key": make_key(section="99"), "set": {"text": "x"}}],
         )
     with pytest.raises(OverrideError):
-        apply_overrides(
-            make_schedule(), [{"op": "delete", "key": make_key(section="99")}]
-        )
+        apply_overrides(make_schedule(), [{"op": "delete", "key": make_key(section="99")}])
 
 
 def test_add_colliding_key_is_error() -> None:

@@ -25,7 +25,9 @@ def test_demo_data_is_labelled_and_nonempty() -> None:
     assert meta["status"] == "demo"
     assert len(schedule["events"]) == meta["events_count"] > 0
     assert len(schedule["students"]) == meta["students_count"] > 0
-    assert all("تجريبية" in event["text"] or "Demo" in event["text"] for event in schedule["events"])
+    assert all(
+        "تجريبية" in event["text"] or "Demo" in event["text"] for event in schedule["events"]
+    )
 
 
 def test_schema_consistency() -> None:

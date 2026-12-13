@@ -149,10 +149,12 @@ def main(argv: list[str] | None = None) -> int:
         description="Apply overrides JSON on top of data/schedule.json"
     )
     parser.add_argument("schedule", help="input schedule.json")
-    parser.add_argument("--allow-missing-overrides", action="store_true", help="explicitly allow a missing overrides file")
     parser.add_argument(
-        "--overrides", default="data/overrides.json", help="overrides file"
+        "--allow-missing-overrides",
+        action="store_true",
+        help="explicitly allow a missing overrides file",
     )
+    parser.add_argument("--overrides", default="data/overrides.json", help="overrides file")
     parser.add_argument("--out", default="docs/data/schedule.json", help="output path")
     args = parser.parse_args(argv)
 
