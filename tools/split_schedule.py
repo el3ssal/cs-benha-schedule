@@ -42,9 +42,7 @@ def write_split(schedule: dict, data_dir: Path) -> list[Path]:
     written = []
     for name, payload in split_schedule(schedule).items():
         path = data_dir / name
-        path.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-        )
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         written.append(path)
     return written
 
