@@ -27,6 +27,29 @@ schedule = json.loads((DOCS / "data/schedule.json").read_text(encoding="utf-8"))
 require(meta.get("source") == "demo" and meta.get("status") == "demo", "meta must label demo")
 require(meta.get("events_count") == len(schedule["events"]), "meta events_count mismatch")
 require(meta.get("students_count") == len(schedule["students"]), "meta students_count mismatch")
+require(bool(meta.get("generated_at")), "meta generated_at missing (last-updated stamp)")
+# Split data must mirror schedule.json exactly (tools/split_schedule.py).
+data_index = json.loads((DOCS / "data/index.json").read_text(encoding="utf-8"))
+require(data_index.get("days") == schedule["days"], "data/index.json days drift")
+require(data_index.get("students") == schedule["students"], "data/index.json students drift")
+require(data_index.get("pages") == schedule["pages"], "data/index.json pages drift")
+split_events: list = []
+for level in data_index.get("levels", []):
+    level_path = DOCS / "data" / f"level-{level}.json"
+    require(level_path.exists(), f"missing split data file {level_path.name}")
+    if level_path.exists():
+        payload = json.loads(level_path.read_text(encoding="utf-8"))
+        require(str(payload.get("level")) == str(level), f"{level_path.name} level mismatch")
+        require(
+            all(event.get("level") == level for event in payload.get("events", [])),
+            f"{level_path.name} holds another level's events",
+        )
+        split_events.extend(payload.get("events", []))
+require(
+    sorted(json.dumps(event, sort_keys=True) for event in split_events)
+    == sorted(json.dumps(event, sort_keys=True) for event in schedule["events"]),
+    "split level files drift from schedule.json; run tools/split_schedule.py",
+)
 manifest = json.loads((DOCS / "manifest.json").read_text(encoding="utf-8"))
 for icon in manifest.get("icons", []):
     require(
@@ -40,6 +63,7 @@ shell = [
     "css/print.css",
     "js/app.js",
     "js/data.js",
+    "js/ics.js",
     "manifest.json",
     "icons/favicon.svg",
     "icons/icon-192.png",

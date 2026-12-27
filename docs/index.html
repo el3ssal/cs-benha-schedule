@@ -43,6 +43,7 @@
       <h1 id="page_title">جدول المحاضرات</h1>
       <p class="lede" id="lede">اختر المستوى والمجموعة/التخصص والسكشن لعرض مواعيدك — تُحفظ اختياراتك على جهازك.</p>
       <p class="demo-banner" id="demo_banner" role="note"><strong>بيانات تجريبية (Demo):</strong> المعروض حاليًا للعرض والاختبار فقط، وليس جدولًا رسميًا أو حاليًا.</p>
+      <p class="updated-stamp" id="updated_stamp">آخر تحديث للبيانات: جارٍ التحميل…</p>
       <p class="update-banner" id="update_banner" hidden>
         <span id="update_text">يتوفر تحديث للموقع.</span>
         <button class="btn btn-small" id="reload_button" type="button">إعادة التحميل</button>
@@ -85,6 +86,7 @@
       </div>
       <div class="actions">
         <button class="btn btn-primary" id="print_button" type="button">طباعة / PDF</button>
+        <button class="btn" id="export_button" type="button">تصدير للتقويم (.ics)</button>
         <button class="btn" id="share_button" type="button">مشاركة رابط اختياري</button>
         <button class="btn" id="update_button" type="button">حالة البيانات</button>
       </div>
@@ -103,6 +105,7 @@
   </dialog>
   <noscript><p class="state-error">هذه الصفحة تحتاج JavaScript لعرض الجدول. / This page needs JavaScript to show the schedule.</p></noscript>
   <script src="./js/data.js"></script>
+  <script src="./js/ics.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

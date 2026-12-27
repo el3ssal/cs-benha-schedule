@@ -28,6 +28,10 @@ because it is timetable data.
 - Arabic RTL and English LTR interface with a language toggle.
 - Level → group/track → section selection, saved locally and shareable by URL.
 - Today and week views, print/PDF, and PWA offline support.
+- Calendar (.ics) export for the whole selection or a single course,
+  generated offline in the browser; a visible data last-updated stamp.
+- Split data loading: startup fetches a small index, lecture events load
+  per level on demand, so cheap phones never parse the whole timetable.
 - Python validation/import/override/diff pipeline with pytest and CI gates.
 - Honest demo labelling until reviewed real timetable data is published.
 
@@ -57,7 +61,10 @@ node --check docs/js/app.js && node --check docs/js/data.js && node --check docs
 
 ## Data / البيانات
 
-- Published demo data: `docs/data/schedule.json` + `docs/data/meta.json`.
+- Published demo data: `docs/data/schedule.json` + `docs/data/meta.json`,
+  plus generated split files `docs/data/index.json` and
+  `docs/data/level-<n>.json` (regenerate with `tools/split_schedule.py`
+  after any data write; CI fails if they drift from `schedule.json`).
 - Reviewed manual overrides: `data/overrides.json`.
 - Schema and update rules: [`documentation/DATA_CONTRACT.md`](documentation/DATA_CONTRACT.md).
 - Term cycle: [`documentation/TERM_UPDATE.md`](documentation/TERM_UPDATE.md).

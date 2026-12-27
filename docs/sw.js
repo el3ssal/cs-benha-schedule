@@ -4,7 +4,7 @@
  * scripts/check_site.py enforces the version marker below.
  */
 
-const CACHE_VERSION = "v3-a6fb0e77741f";
+const CACHE_VERSION = "v4-cab191f10d74";
 const CACHE_NAME = "cs-benha-schedule-" + CACHE_VERSION;
 const SHELL_FILES = [
   "./",
@@ -13,6 +13,7 @@ const SHELL_FILES = [
   "./css/print.css",
   "./js/app.js",
   "./js/data.js",
+  "./js/ics.js",
   "./manifest.json",
   "./og-image.png",
   "./icons/favicon.svg",
@@ -21,7 +22,9 @@ const SHELL_FILES = [
   "./fonts/cairo-400-arabic.woff2",
   "./fonts/cairo-400-latin.woff2",
 ];
-const DATA_PATHS = ["/data/schedule.json", "/data/meta.json"];
+/* All split data files (index/meta/level-<n>) are network-first with a
+ * runtime-cache fallback, so a visited level keeps working offline. */
+const DATA_PATTERN = /\/data\/[^/]+\.json$/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -61,7 +64,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  const is_data = DATA_PATHS.some((path) => url.pathname.endsWith(path));
+  const is_data = DATA_PATTERN.test(url.pathname);
   if (is_data) {
     event.respondWith(
       fetch(request)

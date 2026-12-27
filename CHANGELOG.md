@@ -5,6 +5,9 @@ based on Keep a Changelog. No releases have been published yet.
 
 ## Unreleased
 
+- Calendar (.ics) export per course and for the whole selection, a visible
+  data last-updated stamp, and per-level split data loading (index +
+  `level-<n>.json`, lazy-loaded; service worker caches visited levels).
 - Icon background changed from blue to white (green calendar glyph on a
   white tile with a yellow bottom edge) across the site header, favicons,
   PWA icons, README and social/OG card.

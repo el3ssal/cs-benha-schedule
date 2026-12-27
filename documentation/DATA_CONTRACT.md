@@ -2,9 +2,18 @@
 
 Published files live in `docs/data/` because GitHub Pages serves `main:/docs`:
 
-- `schedule.json`: `{days, events, students, pages}`.
+- `schedule.json`: `{days, events, students, pages}` — the canonical
+  pipeline artifact.
+- `index.json` + `level-<n>.json`: generated split of `schedule.json` for
+  lazy per-level loading (`tools/split_schedule.py`, also run by the
+  importer). The site loads only the index at startup and one level file
+  on selection; `scripts/check_site.py` fails if the split drifts.
 - `meta.json`: generation time, payload SHA-256, dynamic event/student counts,
-  `source`, `status`, and Arabic/English notices.
+  `source`, `status`, and Arabic/English notices. `generated_at` drives the
+  visible last-updated stamp. Optional `term_start`/`term_end`
+  (`YYYY-MM-DD`) bound the .ics weekly recurrence; without them the export
+  starts on the next weekday occurrence and repeats for 14 weeks in
+  floating local time.
 - `data/overrides.json`: reviewed manual overrides applied on top of an import.
 
 ## Current status
