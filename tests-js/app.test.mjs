@@ -154,8 +154,7 @@ assert.strictEqual(corrupt.initial_language(), "en");
 {
   assert.strictEqual(x.escape_ics_text("a;b,c\\d\ne"), "a\\;b\\,c\\\\d\\ne");
   const folded = x.fold_ics_line("SUMMARY:" + "محاضرة ".repeat(30));
-  for (const part of folded.split("\r\n "))
-    assert.ok(new TextEncoder().encode(part).length <= 75);
+  for (const part of folded.split("\r\n ")) assert.ok(new TextEncoder().encode(part).length <= 75);
   // 2026-12-27 is a Sunday; next Saturday is 2027-01-02.
   const saturday = x.next_weekday_date("السبت", new Date(2026, 11, 27));
   assert.strictEqual(saturday.getFullYear(), 2027);
