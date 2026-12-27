@@ -162,6 +162,27 @@ function escape_html(value) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
+function bdi_html(value) {
+  return '<bdi dir="ltr">' + escape_html(value) + "</bdi>";
+}
+function ics_label_html(text) {
+  return escape_html(text).replace("(.ics)", bdi_html("(.ics)"));
+}
+function append_bdi(parent, value) {
+  const bdi = document.createElement("bdi");
+  bdi.dir = "ltr";
+  bdi.textContent = value;
+  parent.append(bdi);
+}
+function set_ics_label(element, text) {
+  const marker = "(.ics)";
+  const at = text.indexOf(marker);
+  element.textContent = at < 0 ? text : text.slice(0, at);
+  if (at < 0) return;
+  append_bdi(element, marker);
+  const rest = text.slice(at + marker.length);
+  if (rest) element.append(document.createTextNode(rest));
+}
 function minutes_of(time_value) {
   const parts = String(time_value).split(":");
   const value = Number(parts[0]) * 60 + Number(parts[1]);
@@ -292,7 +313,7 @@ function apply_language() {
   dom.week_title.textContent = t("week");
   dom.full_week_label.textContent = t("full_week");
   dom.print_button.textContent = t("print");
-  dom.export_button.textContent = t("export_all");
+  set_ics_label(dom.export_button, t("export_all"));
   dom.share_button.textContent = t("share");
   dom.update_button.textContent = t("data_status");
   dom.update_dialog_title.textContent = t("dialog_title");
@@ -420,7 +441,7 @@ function event_card_html(event) {
     '</p><button class="btn btn-small event-export" type="button" data-export-index="' +
     index +
     '">' +
-    escape_html(t("export_course")) +
+    ics_label_html(t("export_course")) +
     "</button></div>"
   );
 }
@@ -492,9 +513,9 @@ function render_meta(meta) {
   meta_data = meta;
   if (dom.updated_stamp) {
     const stamp_date = meta && meta.generated_at ? String(meta.generated_at).slice(0, 10) : "";
-    dom.updated_stamp.textContent = stamp_date
-      ? t("last_updated") + " " + stamp_date
-      : t("last_updated") + " " + t("meta_loading");
+    dom.updated_stamp.textContent = t("last_updated") + " ";
+    if (stamp_date) append_bdi(dom.updated_stamp, stamp_date);
+    else dom.updated_stamp.append(document.createTextNode(t("meta_loading")));
   }
   if (!dom.footer_source) return;
   dom.footer_source.textContent = "";
@@ -504,18 +525,20 @@ function render_meta(meta) {
   if (!meta)
     span.textContent = meta === null && schedule_data ? t("meta_failed") : t("meta_loading");
   else {
-    span.textContent =
-      t("updated") +
-      ": " +
-      String(meta.generated_at || "").slice(0, 10) +
-      " · " +
-      meta.events_count +
-      " " +
-      t("lectures") +
-      " · " +
-      meta.students_count +
-      " " +
-      t("sections");
+    span.textContent = t("updated") + ": ";
+    append_bdi(span, String(meta.generated_at || "").slice(0, 10));
+    span.append(
+      document.createTextNode(
+        " · " +
+          meta.events_count +
+          " " +
+          t("lectures") +
+          " · " +
+          meta.students_count +
+          " " +
+          t("sections"),
+      ),
+    );
   }
   dom.footer_source.append(span);
   dom.meta_line = span;

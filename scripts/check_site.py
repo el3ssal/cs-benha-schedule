@@ -85,6 +85,12 @@ require(
 )
 app = (DOCS / "js/app.js").read_text(encoding="utf-8")
 require("escape_html(event.text)" in app, "event text must be escaped")
+require(
+    '<bdi dir="ltr">(.ics)</bdi>' in index,
+    "index export button must bidi-isolate (.ics)",
+)
+require('createElement("bdi")' in app, "app must bidi-isolate LTR values in Arabic text")
+require("ics_label_html" in app, "course export label must bidi-isolate (.ics)")
 require("http://" not in index and "https://cdn" not in index, "external CDN in index")
 require(not list(DOCS.rglob("HANDOFF.md")), "internal docs leaked into docs/")
 if errors:

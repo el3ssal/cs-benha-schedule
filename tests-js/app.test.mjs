@@ -38,6 +38,7 @@ function loadApp({ search = "", stored = {} } = {}) {
       " event_matches, read_params, load_stored, initial_language," +
       " display_day, display_cat, load_index, load_level, load_meta," +
       " escape_ics_text, fold_ics_line, build_ics, next_weekday_date," +
+      " bdi_html, ics_label_html," +
       " setLang: (v) => { current_language = v; } };",
     ctx,
   );
@@ -191,5 +192,17 @@ assert.strictEqual(corrupt.initial_language(), "en");
   assert.ok(bounded.includes("DTSTART:20270206T090000"));
   assert.ok(bounded.includes("RRULE:FREQ=WEEKLY;UNTIL=20270516T000000"));
 }
+
+// Bidi isolation: LTR values inside Arabic labels stay in reading order.
+assert.strictEqual(x.bdi_html("2026-12-27"), '<bdi dir="ltr">2026-12-27</bdi>');
+assert.strictEqual(
+  x.ics_label_html(x.TEXT.ar.export_all),
+  'تصدير للتقويم <bdi dir="ltr">(.ics)</bdi>',
+);
+assert.strictEqual(
+  x.ics_label_html(x.TEXT.ar.export_course),
+  'أضف للتقويم <bdi dir="ltr">(.ics)</bdi>',
+);
+assert.ok(x.ics_label_html("<b>(.ics)</b>").startsWith("&lt;b&gt;"));
 
 console.log("app/data JS tests OK");
