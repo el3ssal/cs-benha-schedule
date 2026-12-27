@@ -106,6 +106,14 @@ body {
 .update-banner[hidden] {
   display: none;
 }
+.updated-stamp {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 8px 0 0;
+}
+.event-export {
+  margin-top: 6px;
+}
 #results {
   scroll-margin-top: 16px;
 }

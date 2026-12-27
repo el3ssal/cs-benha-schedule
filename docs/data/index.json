@@ -1,0 +1,122 @@
+{
+  "days": [
+    "السبت",
+    "الأحد",
+    "الإثنين",
+    "الثلاثاء",
+    "الأربعاء",
+    "الخميس"
+  ],
+  "students": [
+    {
+      "level": "1",
+      "group": "1",
+      "track": "",
+      "section": "1"
+    },
+    {
+      "level": "1",
+      "group": "1",
+      "track": "",
+      "section": "2"
+    },
+    {
+      "level": "1",
+      "group": "2",
+      "track": "",
+      "section": "1"
+    },
+    {
+      "level": "1",
+      "group": "2",
+      "track": "",
+      "section": "2"
+    },
+    {
+      "level": "2",
+      "group": "1",
+      "track": "",
+      "section": "1"
+    },
+    {
+      "level": "2",
+      "group": "1",
+      "track": "",
+      "section": "2"
+    },
+    {
+      "level": "2",
+      "group": "2",
+      "track": "",
+      "section": "1"
+    },
+    {
+      "level": "2",
+      "group": "2",
+      "track": "",
+      "section": "2"
+    },
+    {
+      "level": "3",
+      "group": "",
+      "track": "علوم حاسب",
+      "section": "1"
+    },
+    {
+      "level": "3",
+      "group": "",
+      "track": "علوم حاسب",
+      "section": "2"
+    },
+    {
+      "level": "3",
+      "group": "",
+      "track": "ذكاء اصطناعى",
+      "section": "1"
+    },
+    {
+      "level": "3",
+      "group": "",
+      "track": "ذكاء اصطناعى",
+      "section": "2"
+    },
+    {
+      "level": "4",
+      "group": "",
+      "track": "علوم حاسب",
+      "section": "1"
+    },
+    {
+      "level": "4",
+      "group": "",
+      "track": "علوم حاسب",
+      "section": "2"
+    },
+    {
+      "level": "4",
+      "group": "",
+      "track": "ذكاء اصطناعى",
+      "section": "1"
+    },
+    {
+      "level": "4",
+      "group": "",
+      "track": "ذكاء اصطناعى",
+      "section": "2"
+    }
+  ],
+  "pages": {
+    "1": "السبت",
+    "2": "الأحد",
+    "3": "الإثنين",
+    "4": "الثلاثاء",
+    "5": "الأربعاء",
+    "6": "الخميس"
+  },
+  "levels": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

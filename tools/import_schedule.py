@@ -518,6 +518,12 @@ def main(argv: list[str] | None = None) -> int:
     write_json_pair(
         (args.out, schedule), (args.meta, build_meta(payload_sha256, schedule, args.source))
     )
+    try:
+        from tools.split_schedule import write_split
+    except ImportError:  # run as a plain script: python tools/import_schedule.py
+        from split_schedule import write_split  # type: ignore[no-redef]
+
+    write_split(schedule, Path(args.out).parent)
 
     print(
         f"OK: {len(schedule['events'])} events, "

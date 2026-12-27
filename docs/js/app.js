@@ -66,6 +66,11 @@ const TEXT = {
     none: "لا توجد محاضرات اليوم.",
     none_day: "لا توجد محاضرات.",
     print: "طباعة / PDF",
+    export_all: "تصدير للتقويم (.ics)",
+    export_course: "أضف للتقويم (.ics)",
+    exported: "نُزّل ملف التقويم — افتحه لإضافة المحاضرات أسبوعيًا لمدة 14 أسبوعًا.",
+    export_empty: "أكمل اختيارك أولًا لتصدير جدولك للتقويم.",
+    last_updated: "آخر تحديث للبيانات:",
     share: "مشاركة رابط اختياري",
     data_status: "حالة البيانات",
     copied: "نُسخ رابط اختيارك — شاركه مع زملائك.",
@@ -111,6 +116,11 @@ const TEXT = {
     none: "No lectures today.",
     none_day: "No lectures.",
     print: "Print / PDF",
+    export_all: "Export to calendar (.ics)",
+    export_course: "Add to calendar (.ics)",
+    exported: "Calendar file downloaded — open it to add the lectures weekly for 14 weeks.",
+    export_empty: "Complete your selection first to export your timetable.",
+    last_updated: "Data last updated:",
     share: "Share my selection link",
     data_status: "Data status",
     copied: "Your selection link was copied — share it with your classmates.",
@@ -135,6 +145,8 @@ const TEXT = {
 
 const dom = {};
 let schedule_data = null;
+let level_events = [];
+let selection_events = [];
 let meta_data = null;
 let current_selection = { level: "", cat: "", section: "" };
 let current_language = "ar";
@@ -169,6 +181,7 @@ function get_dom() {
     "page_title",
     "lede",
     "demo_banner",
+    "updated_stamp",
     "update_banner",
     "update_text",
     "reload_button",
@@ -190,6 +203,7 @@ function get_dom() {
     "full_week_toggle",
     "full_week_label",
     "print_button",
+    "export_button",
     "share_button",
     "update_button",
     "update_dialog",
@@ -278,6 +292,7 @@ function apply_language() {
   dom.week_title.textContent = t("week");
   dom.full_week_label.textContent = t("full_week");
   dom.print_button.textContent = t("print");
+  dom.export_button.textContent = t("export_all");
   dom.share_button.textContent = t("share");
   dom.update_button.textContent = t("data_status");
   dom.update_dialog_title.textContent = t("dialog_title");
@@ -346,6 +361,17 @@ function set_field(field_name, value) {
     };
   persist_selection();
   render_controls();
+  if (field_name === "level" && value) {
+    load_level(value)
+      .then((events) => {
+        if (current_selection.level !== value) return;
+        level_events = events;
+        render_results();
+      })
+      .catch((err) => {
+        dom.action_status.textContent = err.message;
+      });
+  }
   render_results();
 }
 function render_controls() {
@@ -383,6 +409,7 @@ function render_controls() {
     : escape_html(t("prompt"));
 }
 function event_card_html(event) {
+  const index = selection_events.indexOf(event);
   return (
     '<div class="event"><div class="event-time"><span class="time">' +
     escape_html(event.start) +
@@ -390,16 +417,38 @@ function event_card_html(event) {
     escape_html(event.end) +
     '</span></div><p class="event-text">' +
     escape_html(event.text) +
-    "</p></div>"
+    '</p><button class="btn btn-small event-export" type="button" data-export-index="' +
+    index +
+    '">' +
+    escape_html(t("export_course")) +
+    "</button></div>"
   );
 }
 function events_for_day(day_name) {
-  return schedule_data.events
-    .filter((event) => event.day === day_name && event_matches(event, current_selection))
+  return selection_events
+    .filter((event) => event.day === day_name)
     .sort((a, b) => minutes_of(a.start) - minutes_of(b.start));
+}
+function download_ics(events, filename) {
+  const text = build_ics(events, {
+    calendar_name: t("share_title"),
+    demo: !meta_data || meta_data.status === "demo",
+    term_start: meta_data && meta_data.term_start,
+    term_end: meta_data && meta_data.term_end,
+  });
+  const url = URL.createObjectURL(new Blob([text], { type: "text/calendar;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  dom.action_status.textContent = t("exported");
 }
 function render_results() {
   if (!schedule_data) return;
+  selection_events = level_events.filter((event) => event_matches(event, current_selection));
   if (!current_selection.section) {
     dom.today_card.innerHTML =
       "<h2>" +
@@ -441,6 +490,12 @@ function render_results() {
 }
 function render_meta(meta) {
   meta_data = meta;
+  if (dom.updated_stamp) {
+    const stamp_date = meta && meta.generated_at ? String(meta.generated_at).slice(0, 10) : "";
+    dom.updated_stamp.textContent = stamp_date
+      ? t("last_updated") + " " + stamp_date
+      : t("last_updated") + " " + t("meta_loading");
+  }
   if (!dom.footer_source) return;
   dom.footer_source.textContent = "";
   dom.footer_source.append(document.createTextNode(t("footer")));
@@ -471,6 +526,26 @@ function bind_static_events() {
   dom.section_select.addEventListener("change", (ev) => set_field("section", ev.target.value));
   dom.full_week_toggle.addEventListener("change", render_results);
   dom.print_button.addEventListener("click", () => window.print());
+  dom.export_button.addEventListener("click", () => {
+    if (!current_selection.section || !selection_events.length) {
+      dom.action_status.textContent = t("export_empty");
+      return;
+    }
+    download_ics(
+      selection_events,
+      "cs-benha-schedule-level-" +
+        current_selection.level +
+        "-section-" +
+        current_selection.section +
+        ".ics",
+    );
+  });
+  document.addEventListener("click", (ev) => {
+    const button = ev.target.closest("[data-export-index]");
+    if (!button) return;
+    const event = selection_events[Number(button.dataset.exportIndex)];
+    if (event) download_ics([event], "cs-benha-course.ics");
+  });
   dom.language_toggle.addEventListener("click", () => {
     current_language = current_language === "ar" ? "en" : "ar";
     apply_language();
@@ -523,7 +598,7 @@ async function init_app() {
   bind_static_events();
   apply_language();
   try {
-    schedule_data = await load_schedule("./data/schedule.json");
+    schedule_data = await load_index("./data/index.json");
   } catch (err) {
     dom.today_card.innerHTML =
       "<h2>" +
@@ -547,6 +622,14 @@ async function init_app() {
   };
   render_controls();
   render_results();
+  if (current_selection.level) {
+    try {
+      level_events = await load_level(current_selection.level);
+      render_results();
+    } catch (err) {
+      dom.action_status.textContent = err.message;
+    }
+  }
   load_meta("./data/meta.json")
     .then(render_meta)
     .catch(() => render_meta(null));
