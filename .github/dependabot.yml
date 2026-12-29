@@ -14,3 +14,10 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: "pip"
+    directory: "/tools"
+    schedule:
+      interval: "weekly"
+    groups:
+      tools-dependencies:
+        patterns: ["*"]
