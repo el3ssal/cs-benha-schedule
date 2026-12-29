@@ -1,1 +1,2 @@
+# Runtime dependencies for the tools/ scripts (schedule import and sheet sync).
 gspread==6.2.1
